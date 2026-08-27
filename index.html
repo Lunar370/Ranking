@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🏆 축제 랭킹</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --orange:#e8622a;--gold:#f5a623;
+  --bg1:#0d0d1a;--bg2:#1a1a35;--bg3:#0d1a2a;
+  --card:#f8f6ff;--card2:#1e1e3a;
+  --text:#1a1040;--muted:#5a4a80;
+  --light:rgba(200,190,255,.9);--faint:rgba(180,170,240,.45);
+  --green:#2eac6b;--red:#d44040;
+  --rank1:#f5c842;--rank2:#b0b8c8;--rank3:#c8733a;
+}
+body{
+  font-family:'Segoe UI',system-ui,sans-serif;
+  background:linear-gradient(145deg,var(--bg1) 0%,var(--bg2) 50%,var(--bg3) 100%);
+  min-height:100vh;color:var(--text);overflow-x:hidden;
+}
+
+/* ── STARS BG ── */
+.stars{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;}
+.star{position:absolute;border-radius:50%;background:#fff;
+  animation:twinkle ease-in-out infinite;}
+@keyframes twinkle{0%,100%{opacity:.1;}50%{opacity:.6;}}
+
+/* ── LAYOUT ── */
+.app{position:relative;z-index:1;max-width:560px;margin:0 auto;min-height:100vh;
+  padding:0 14px 40px;}
+
+/* ── HEADER ── */
+.hd{text-align:center;padding:30px 0 18px;}
+.hd-icon{font-size:3rem;display:block;margin-bottom:6px;}
+.hd-title{font-size:1.9rem;font-weight:900;color:var(--gold);
+  text-shadow:0 2px 14px rgba(245,166,35,.6);}
+.hd-sub{font-size:.84rem;color:var(--faint);margin-top:3px;}
+
+/* ── RANKING CARD ── */
+.rank-card{
+  background:var(--card);border-radius:18px;
+  overflow:hidden;box-shadow:0 6px 28px rgba(0,0,0,.4);
+  margin-bottom:12px;
+}
+.rank-header{
+  padding:14px 18px;
+  background:linear-gradient(135deg,rgba(245,166,35,.12),rgba(232,98,42,.08));
+  border-bottom:1px solid rgba(200,180,255,.12);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.rank-header-left{display:flex;align-items:center;gap:10px;}
+.rank-game-icon{font-size:1.7rem;}
+.rank-game-name{font-size:1.05rem;font-weight:800;color:var(--text);}
+.rank-game-sub{font-size:.73rem;color:var(--muted);margin-top:1px;}
+.rank-count{font-size:.78rem;color:var(--muted);
+  background:rgba(0,0,0,.06);border-radius:10px;padding:3px 9px;}
+
+/* ── RANK ROWS ── */
+.rank-empty{padding:20px;text-align:center;color:#bbb;font-size:.88rem;}
+.rank-row{
+  display:flex;align-items:center;gap:10px;
+  padding:11px 16px;border-bottom:1px solid rgba(220,210,255,.4);
+  transition:background .12s;
+}
+.rank-row:last-child{border-bottom:none;}
+.rank-row:hover{background:rgba(245,166,35,.05);}
+
+/* rank medal/number */
+.rank-pos{
+  width:30px;height:30px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:.82rem;font-weight:900;flex-shrink:0;
+}
+.rank-pos.p1{background:var(--rank1);color:#5a3800;font-size:1rem;}
+.rank-pos.p2{background:var(--rank2);color:#2a3040;}
+.rank-pos.p3{background:var(--rank3);color:#fff;}
+.rank-pos.pn{background:rgba(0,0,0,.07);color:var(--muted);font-size:.8rem;}
+
+.rank-name{flex:1;font-weight:700;font-size:.93rem;color:var(--text);}
+.rank-detail{font-size:.73rem;color:#aaa;font-weight:400;}
+
+/* score pill */
+.rank-score{
+  background:linear-gradient(135deg,rgba(232,98,42,.12),rgba(245,166,35,.1));
+  border:1px solid rgba(232,98,42,.2);
+  border-radius:10px;padding:4px 10px;
+  font-size:.85rem;font-weight:800;color:var(--orange);white-space:nowrap;
+}
+.rank-score.tier-s{border-color:rgba(245,166,35,.5);color:#c07800;background:rgba(245,166,35,.12);}
+.rank-score.tier-a{border-color:rgba(46,172,107,.4);color:#1a7a50;background:rgba(46,172,107,.1);}
+.rank-score.tier-b{border-color:rgba(60,120,220,.4);color:#1a4090;background:rgba(60,120,220,.1);}
+.rank-score.tier-c,.rank-score.tier-d{
+  border-color:rgba(150,150,150,.3);color:#666;background:rgba(150,150,150,.08);}
+
+/* delete btn */
+.rank-del{
+  background:none;border:none;cursor:pointer;
+  color:rgba(200,100,80,.4);font-size:1rem;
+  padding:3px 5px;border-radius:5px;transition:all .15s;flex-shrink:0;
+}
+.rank-del:hover{color:var(--red);background:rgba(212,64,64,.1);}
+
+/* ── FAB (등록 버튼) ── */
+.fab{
+  position:fixed;bottom:24px;right:calc(50% - 265px);
+  width:56px;height:56px;border-radius:50%;border:none;
+  background:linear-gradient(135deg,#e8622a,#b83a0a);
+  color:#fff;font-size:1.6rem;font-weight:800;
+  cursor:pointer;box-shadow:0 6px 20px rgba(200,60,0,.5);
+  transition:all .2s;z-index:50;
+  display:flex;align-items:center;justify-content:center;
+}
+.fab:hover{transform:scale(1.1);box-shadow:0 8px 24px rgba(200,60,0,.6);}
+.fab:active{transform:scale(.95);}
+@media(max-width:588px){.fab{right:16px;}}
+
+/* ── MODALS ── */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);
+  z-index:200;align-items:center;justify-content:center;padding:16px;}
+.overlay.on{display:flex;}
+.modal{background:#fff;border-radius:22px;padding:24px 20px;
+  width:100%;max-width:340px;box-shadow:0 24px 64px rgba(0,0,0,.55);}
+.modal-title{font-size:1.1rem;font-weight:800;color:var(--text);margin-bottom:4px;text-align:center;}
+.modal-sub{font-size:.8rem;color:#aaa;margin-bottom:16px;text-align:center;}
+
+/* form inside modal */
+.m-label{display:block;font-size:.78rem;font-weight:700;color:var(--muted);margin-bottom:4px;}
+.m-field{width:100%;padding:11px 13px;border:2px solid #e5d8ff;border-radius:11px;
+  font-size:.97rem;background:#faf8ff;color:var(--text);outline:none;
+  transition:border-color .2s;margin-bottom:12px;-webkit-appearance:none;appearance:none;}
+.m-field:focus{border-color:var(--orange);}
+.m-hint{font-size:.72rem;color:#bbb;margin-top:-8px;margin-bottom:10px;display:block;}
+.m-err{color:var(--red);font-size:.8rem;text-align:center;margin:4px 0;}
+.m-btns{display:flex;gap:8px;margin-top:4px;}
+.m-cancel{flex:1;padding:12px;background:#f0ece6;color:#666;border:none;
+  border-radius:11px;font-size:.96rem;font-weight:700;cursor:pointer;}
+.m-ok{flex:1;padding:12px;background:linear-gradient(135deg,#e8622a,#b83a0a);
+  color:#fff;border:none;border-radius:11px;font-size:.96rem;font-weight:800;cursor:pointer;}
+.m-ok:hover{transform:translateY(-1px);}
+
+/* tier buttons */
+.t-grid{display:grid;gap:6px;margin-bottom:12px;}
+.t-btn{padding:9px 6px;border:2px solid #e5d8ff;border-radius:9px;
+  background:#faf8ff;font-size:.88rem;font-weight:700;cursor:pointer;
+  text-align:center;line-height:1.25;color:var(--text);transition:all .14s;}
+.t-btn small{font-size:.66rem;color:var(--muted);}
+.t-btn:hover{border-color:var(--orange);background:#fff4ea;}
+.t-btn.sel{border-color:var(--orange);
+  background:linear-gradient(135deg,#e8622a,#c04010);color:#fff;}
+.t-btn.sel small{color:rgba(255,255,255,.8);}
+
+/* pw modal */
+.pin{width:100%;padding:13px;text-align:center;font-size:1.6rem;
+  letter-spacing:10px;border:2px solid #e5d8ff;border-radius:11px;
+  margin-bottom:11px;outline:none;background:#faf8ff;}
+.pin:focus{border-color:var(--orange);}
+.pw-ok{flex:1;padding:12px;background:linear-gradient(135deg,#e8622a,#b83a0a);
+  color:#fff;border:none;border-radius:11px;font-size:.96rem;font-weight:800;cursor:pointer;}
+
+/* diff select */
+.diff-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px;}
+
+/* stage scroll */
+.stage-inp{font-size:1.05rem;font-weight:700;}
+
+/* ── TAB GRID ── */
+.tab-wrap{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:7px;
+  margin-bottom:16px;
+}
+.tab-btn{
+  border:1.5px solid rgba(200,180,255,.18);
+  background:rgba(255,255,255,.06);
+  color:var(--light);
+  border-radius:13px;padding:9px 4px 8px;
+  font-size:.72rem;font-weight:700;cursor:pointer;
+  text-align:center;line-height:1.35;
+  transition:all .18s;
+}
+.tab-btn .tb-icon{font-size:1.3rem;display:block;margin-bottom:2px;}
+.tab-btn:hover{background:rgba(245,166,35,.15);border-color:rgba(245,166,35,.4);}
+.tab-btn.act{
+  background:linear-gradient(135deg,#e8622a,#b83a0a);
+  border-color:#e8622a;color:#fff;
+  box-shadow:0 4px 14px rgba(232,98,42,.45);
+}
+</style>
+</head>
+<body>
+<div class="stars" id="starsEl"></div>
+<div class="app">
+
+  <div class="hd">
+    <span class="hd-icon">🏆</span>
+    <h1 class="hd-title">축제 랭킹</h1>
+    <p class="hd-sub">게임별 최고 기록 순위</p>
+  </div>
+
+  <!-- GAME TABS (anchor nav) -->
+  <div class="tab-wrap" id="tabWrap"></div>
+
+  <!-- RANKING LIST (all games) -->
+  <div id="rankList"></div>
+
+</div>
+
+<!-- FAB -->
+<button class="fab" onclick="openAddModal()" title="기록 등록">＋</button>
+
+<!-- ══════════ 기록 등록 모달 ══════════ -->
+<div class="overlay" id="addModal">
+  <div class="modal">
+    <div class="modal-title">📝 기록 등록</div>
+
+    <label class="m-label">게임 선택</label>
+    <select class="m-field" id="add-game-sel" onchange="onGameSelChange()"></select>
+    <div class="modal-sub" id="add-game-sub" style="margin-top:-6px;margin-bottom:10px;text-align:left;"></div>
+
+    <label class="m-label">이름 / 닉네임</label>
+    <input class="m-field" id="add-name" type="text" placeholder="이름 또는 닉네임" maxlength="12" autocomplete="off">
+
+    <!-- dynamic score/tier fields injected here -->
+    <div id="add-fields"></div>
+
+    <p class="m-err" id="add-err" style="display:none"></p>
+    <div class="m-btns">
+      <button class="m-cancel" onclick="closeAddModal()">취소</button>
+      <button class="m-ok" onclick="submitAdd()">등록 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 비밀번호 모달 ══════════ -->
+<div class="overlay" id="pwModal">
+  <div class="modal">
+    <div class="modal-title">🔐 운영자 확인</div>
+    <div class="modal-sub">관리자 암호를 입력하세요</div>
+    <input class="pin" id="pwInput" type="password" maxlength="6"
+           placeholder="••••" inputmode="numeric" autocomplete="off">
+    <p class="m-err" id="pw-err" style="display:none">❌ 암호가 틀렸습니다</p>
+    <div class="m-btns">
+      <button class="m-cancel" onclick="closePw()">취소</button>
+      <button class="pw-ok" onclick="checkPw()">확인</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════
+   CONFIG
+═══════════════════════════════════ */
+const PW = '1235';
+
+const DIFF_MULT = {'노말':1,'하드':2,'인세인':3,'토먼트':5,'루나틱':10};
+
+const GAMES = [
+  { id:'paa',    icon:'🎮', name:'Project-aa',
+    sub:'스테이지 × 난이도 배율',  type:'paa' },
+  { id:'money',  icon:'💰', name:'머니타임',
+    sub:'최종 금액 (원)',           type:'money' },
+  { id:'quiz',   icon:'❓', name:'퀴즈',
+    sub:'점수',                    type:'score' },
+  { id:'flappy', icon:'🚀', name:'Flappy Rocket',
+    sub:'점수',                    type:'score' },
+  { id:'typing', icon:'⌨️', name:'애국가 타자',
+    sub:'점수 + 티어',             type:'tier-score',
+    tiers:['SSS','SS','S','A','B','C'] },
+  { id:'neon',   icon:'🌃', name:'NEON OUTPOST',
+    sub:'점수',                    type:'score' },
+  { id:'brick',  icon:'🧱', name:'벽돌깨기',
+    sub:'점수',                    type:'score' },
+  { id:'beat',   icon:'🎵', name:'BEAT RUSH',
+    sub:'점수 + 티어',             type:'tier-score',
+    tiers:['S','A','B','C','D'] },
+];
+
+/* ═══════════════════════════════════
+   STATE
+═══════════════════════════════════ */
+let curGameIdx = 0;  // game selected in add modal
+let selDiff    = null;
+let selTier    = null;
+let pwAction   = null; // 'add' | 'del'
+let pendingAdd = null; // record object to add after pw
+let pendingDel = null; // { gameId, idx } to delete after pw
+
+/* ═══════════════════════════════════
+   STORAGE
+═══════════════════════════════════ */
+const STORE_KEY = 'festival_rankings_v1';
+function loadAll(){
+  try{ const d=localStorage.getItem(STORE_KEY); return d?JSON.parse(d):{}; }
+  catch(e){ return {}; }
+}
+function saveAll(data){ try{localStorage.setItem(STORE_KEY,JSON.stringify(data));}catch(e){} }
+function getGameRanks(gameId){
+  const all=loadAll();
+  return all[gameId]||[];
+}
+function setGameRanks(gameId,ranks){
+  const all=loadAll();
+  all[gameId]=ranks;
+  saveAll(all);
+}
+
+/* ═══════════════════════════════════
+   SORT KEY per game type
+═══════════════════════════════════ */
+function sortKey(g, entry){
+  // higher = better for all
+  if(g.type==='paa')        return entry.stageVal;           // stage × mult
+  if(g.type==='money')      return entry.scoreRaw;           // raw 원
+  if(g.type==='score')      return entry.scoreRaw;
+  if(g.type==='tier-score') return entry.scoreRaw;           // sort by score; tier shown alongside
+  return 0;
+}
+
+/* ═══════════════════════════════════
+   ACTIVE GAME
+═══════════════════════════════════ */
+let activeGame = 0;
+
+function selectGame(gi){
+  activeGame=gi;
+  renderTabs();
+  renderRanking();
+}
+
+/* ═══════════════════════════════════
+   RENDER RANKING (selected game only)
+═══════════════════════════════════ */
+function renderRanking(){
+  const gi=activeGame;
+  const g=GAMES[gi];
+  const ranks=getGameRanks(g.id);
+  const sorted=[...ranks].sort((a,b)=>sortKey(g,b)-sortKey(g,a));
+
+  let rows='';
+  if(!sorted.length){
+    rows='<div class="rank-empty">아직 등록된 기록이 없어요 🏆</div>';
+  } else {
+    rows=sorted.map((entry,i)=>{
+      const pos=i===0?'p1':i===1?'p2':i===2?'p3':'pn';
+      const medal=i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1;
+      const scoreStr=scoreDisplay(g,entry);
+      const tierCls=entry.tier?tierColorCls(entry.tier):'';
+      const detail=detailStr(g,entry);
+      const origIdx=ranks.indexOf(entry);
+      return `<div class="rank-row">
+        <div class="rank-pos ${pos}">${medal}</div>
+        <div style="flex:1;min-width:0;">
+          <div class="rank-name">${esc(entry.name)}</div>
+          ${detail?`<div class="rank-detail">${detail}</div>`:''}
+        </div>
+        <div class="rank-score ${tierCls}">${scoreStr}</div>
+        <button class="rank-del" onclick="openDelModal(${gi},${origIdx})" title="삭제">✕</button>
+      </div>`;
+    }).join('');
+  }
+
+  document.getElementById('rankList').innerHTML=`<div class="rank-card">
+    <div class="rank-header">
+      <div class="rank-header-left">
+        <span class="rank-game-icon">${g.icon}</span>
+        <div>
+          <div class="rank-game-name">${g.name}</div>
+          <div class="rank-game-sub">${g.sub}</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="rank-count">${sorted.length}명</div>
+        <button onclick="openAddModal(${gi})" style="
+          background:linear-gradient(135deg,#e8622a,#b83a0a);color:#fff;
+          border:none;border-radius:9px;padding:4px 11px;font-size:.76rem;
+          font-weight:800;cursor:pointer;">＋ 등록</button>
+      </div>
+    </div>
+    ${rows}
+  </div>`;
+}
+
+function scoreDisplay(g, entry){
+  if(g.type==='paa'){
+    return entry.stage+'스테이지 '+entry.diff;
+  }
+  if(g.type==='money') return fmtMoney(entry.scoreRaw)+'원';
+  if(g.type==='score') return fmtNum(entry.scoreRaw)+'점';
+  if(g.type==='tier-score') return entry.tier+(entry.scoreRaw?'  '+fmtNum(entry.scoreRaw)+'점':'');
+  return '';
+}
+
+function detailStr(g, entry){
+  if(g.type==='paa')  return '('+entry.stageVal+'점)  '+new Date(entry.ts).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+  return new Date(entry.ts).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+}
+
+function tierColorCls(tier){
+  if(['SSS','SS','S'].includes(tier)) return 'tier-s';
+  if(tier==='A') return 'tier-a';
+  if(tier==='B') return 'tier-b';
+  return 'tier-c';
+}
+
+function fmtNum(n){ return Number(n||0).toLocaleString(); }
+function fmtMoney(n){
+  n=Number(n)||0;
+  if(n>=100000000) return (n/100000000).toFixed(1).replace(/\.0$/,'')+'억';
+  if(n>=10000) return Math.floor(n/10000)+'만'+(n%10000?'  '+fmtNum(n%10000):'');
+  return fmtNum(n);
+}
+function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ═══════════════════════════════════
+   ADD MODAL
+═══════════════════════════════════ */
+function openAddModal(gameIdx){
+  if(gameIdx===undefined) gameIdx=activeGame;
+  curGameIdx=gameIdx;
+  selDiff=null; selTier=null;
+  document.getElementById('add-game-sel').value=gameIdx;
+  const g=GAMES[curGameIdx];
+  document.getElementById('add-game-sub').textContent=g.sub;
+  document.getElementById('add-name').value='';
+  document.getElementById('add-err').style.display='none';
+  buildAddFields(g);
+  document.getElementById('addModal').classList.add('on');
+  setTimeout(()=>document.getElementById('add-name').focus(),120);
+}
+function onGameSelChange(){
+  curGameIdx=parseInt(document.getElementById('add-game-sel').value);
+  selDiff=null; selTier=null;
+  const g=GAMES[curGameIdx];
+  document.getElementById('add-game-sub').textContent=g.sub;
+  document.getElementById('add-err').style.display='none';
+  buildAddFields(g);
+}
+function closeAddModal(){
+  document.getElementById('addModal').classList.remove('on');
+  pendingAdd=null;
+}
+
+function buildAddFields(g){
+  const el=document.getElementById('add-fields');
+  if(g.type==='paa'){
+    el.innerHTML=`
+      <label class="m-label">클리어 스테이지</label>
+      <select class="m-field stage-inp" id="af-stage">
+        ${Array.from({length:15},(_,i)=>`<option value="${i+1}">${i+1} 스테이지</option>`).join('')}
+      </select>
+      <label class="m-label">난이도</label>
+      <div class="diff-row">
+        ${Object.entries(DIFF_MULT).map(([d,m])=>`
+          <button class="t-btn" id="af-diff-${d}" onclick="selDiffBtn('${d}')">
+            ${d}<br><small>×${m}</small>
+          </button>`).join('')}
+      </div>`;
+  } else if(g.type==='money'){
+    el.innerHTML=`
+      <label class="m-label">최종 획득 금액 (원)</label>
+      <input class="m-field" id="af-score" type="number" min="0"
+             placeholder="예: 5000000" autocomplete="off">`;
+  } else if(g.type==='score'){
+    el.innerHTML=`
+      <label class="m-label">점수</label>
+      <input class="m-field" id="af-score" type="number" min="0"
+             placeholder="점수를 입력하세요" autocomplete="off">`;
+  } else if(g.type==='tier-score'){
+    const cols=g.tiers.length<=4?g.tiers.length:Math.ceil(g.tiers.length/2);
+    el.innerHTML=`
+      <label class="m-label">점수</label>
+      <input class="m-field" id="af-score" type="number" min="0"
+             placeholder="점수를 입력하세요" autocomplete="off">
+      <label class="m-label">티어</label>
+      <div class="t-grid" style="grid-template-columns:repeat(${cols},1fr);">
+        ${g.tiers.map(t=>`
+          <button class="t-btn" id="af-tier-${t}" onclick="selTierBtn('${t}')">
+            ${t}
+          </button>`).join('')}
+      </div>`;
+  }
+}
+
+function selDiffBtn(d){
+  selDiff=d;
+  document.querySelectorAll('[id^="af-diff-"]').forEach(b=>b.classList.remove('sel'));
+  document.getElementById('af-diff-'+d).classList.add('sel');
+}
+function selTierBtn(t){
+  selTier=t;
+  document.querySelectorAll('[id^="af-tier-"]').forEach(b=>b.classList.remove('sel'));
+  document.getElementById('af-tier-'+t).classList.add('sel');
+}
+
+function submitAdd(){
+  const g=GAMES[curGameIdx];
+  const err=document.getElementById('add-err');
+  err.style.display='none';
+
+  const name=document.getElementById('add-name').value.trim();
+  if(!name){ err.textContent='이름/닉네임을 입력해주세요'; err.style.display='block'; return; }
+
+  const si=document.getElementById('af-score');
+  const sv=si?si.value:'';
+
+  // Validate by type
+  if(g.type==='paa' && !selDiff){
+    err.textContent='난이도를 선택해주세요'; err.style.display='block'; return;
+  }
+  if(g.type==='tier-score' && !selTier){
+    err.textContent='티어를 선택해주세요'; err.style.display='block'; return;
+  }
+  if(g.type!=='paa' && si && sv===''){
+    err.textContent='점수를 입력해주세요'; err.style.display='block'; return;
+  }
+
+  // Build entry
+  const entry={ name, ts:Date.now() };
+  if(g.type==='paa'){
+    const stage=parseInt(document.getElementById('af-stage').value)||1;
+    const mult=DIFF_MULT[selDiff]||1;
+    entry.stage=stage; entry.diff=selDiff; entry.stageVal=stage*mult;
+  } else if(g.type==='money'){
+    entry.scoreRaw=parseFloat(sv)||0;
+  } else if(g.type==='score'){
+    entry.scoreRaw=parseFloat(sv)||0;
+  } else if(g.type==='tier-score'){
+    entry.scoreRaw=parseFloat(sv)||0;
+    entry.tier=selTier;
+  }
+
+  pendingAdd=entry;
+  pwAction='add';
+  closeAddModal();
+  openPw();
+}
+
+/* ═══════════════════════════════════
+   DELETE
+═══════════════════════════════════ */
+function openDelModal(gameIdx, origIdx){
+  pendingDel={ gameId:GAMES[gameIdx].id, idx:origIdx };
+  pwAction='del';
+  openPw();
+}
+
+/* ═══════════════════════════════════
+   PASSWORD MODAL
+═══════════════════════════════════ */
+function openPw(){
+  document.getElementById('pwInput').value='';
+  document.getElementById('pw-err').style.display='none';
+  document.getElementById('pwModal').classList.add('on');
+  setTimeout(()=>document.getElementById('pwInput').focus(),120);
+}
+function closePw(){
+  document.getElementById('pwModal').classList.remove('on');
+  pendingAdd=null; pendingDel=null; pwAction=null;
+}
+function checkPw(){
+  const v=document.getElementById('pwInput').value;
+  if(v===PW){
+    document.getElementById('pwModal').classList.remove('on');
+    if(pwAction==='add') confirmAdd();
+    else if(pwAction==='del') confirmDel();
+  } else {
+    document.getElementById('pw-err').style.display='block';
+    document.getElementById('pwInput').value='';
+    document.getElementById('pwInput').focus();
+  }
+}
+document.getElementById('pwInput').addEventListener('keydown',e=>{if(e.key==='Enter')checkPw();});
+
+/* ═══════════════════════════════════
+   CONFIRM ADD
+═══════════════════════════════════ */
+function confirmAdd(){
+  if(!pendingAdd) return;
+  const g=GAMES[curGameIdx];
+  const ranks=getGameRanks(g.id);
+  ranks.push(pendingAdd);
+  setGameRanks(g.id, ranks);
+  pendingAdd=null;
+  renderRanking();
+  // flash animation on new entry
+  setTimeout(()=>{
+    const rows=document.querySelectorAll('.rank-row');
+    rows.forEach(r=>{ r.style.background='rgba(245,166,35,.15)';
+      setTimeout(()=>r.style.background='',600); });
+  },100);
+}
+
+/* ═══════════════════════════════════
+   CONFIRM DELETE
+═══════════════════════════════════ */
+function confirmDel(){
+  if(!pendingDel) return;
+  const ranks=getGameRanks(pendingDel.gameId);
+  ranks.splice(pendingDel.idx,1);
+  setGameRanks(pendingDel.gameId, ranks);
+  pendingDel=null;
+  renderRanking();
+}
+
+/* ═══════════════════════════════════
+   TAB GRID
+═══════════════════════════════════ */
+function renderTabs(){
+  const wrap=document.getElementById('tabWrap');
+  wrap.innerHTML=GAMES.map((g,i)=>`
+    <button class="tab-btn${i===activeGame?' act':''}" onclick="selectGame(${i})">
+      <span class="tb-icon">${g.icon}</span>${g.name}
+    </button>`).join('');
+}
+
+/* ═══════════════════════════════════
+   STARS BACKGROUND
+═══════════════════════════════════ */
+(function(){
+  const c=document.getElementById('starsEl');
+  for(let i=0;i<80;i++){
+    const s=document.createElement('div');
+    s.className='star';
+    const sz=Math.random()*2.5+.5;
+    s.style.cssText=`width:${sz}px;height:${sz}px;
+      left:${Math.random()*100}%;top:${Math.random()*100}%;
+      animation-duration:${2+Math.random()*4}s;
+      animation-delay:${Math.random()*4}s;`;
+    c.appendChild(s);
+  }
+})();
+
+/* ═══════════════════════════════════
+   INIT
+═══════════════════════════════════ */
+// Populate game selector in add modal
+(function(){
+  const sel=document.getElementById('add-game-sel');
+  GAMES.forEach((g,i)=>{
+    const opt=document.createElement('option');
+    opt.value=i; opt.textContent=g.icon+' '+g.name;
+    sel.appendChild(opt);
+  });
+})();
+
+renderRanking();
+renderTabs();
+</script>
+</body>
+</html>
