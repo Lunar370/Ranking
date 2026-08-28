@@ -228,7 +228,7 @@ body{
 
     <p class="m-err" id="add-err" style="display:none"></p>
     <div class="m-btns">
-      <button class="m-cancel" onclick="closeAddModal()">취소</button>
+      <button class="m-cancel" onclick="cancelAddModal()">취소</button>
       <button class="m-ok" onclick="submitAdd()">등록 →</button>
     </div>
   </div>
@@ -255,7 +255,7 @@ body{
 ═══════════════════════════════════ */
 const PW = '1235';
 
-const DIFF_MULT = {'노말':1,'하드':2,'인세인':3,'토먼트':5,'루나틱':10};
+const DIFF_MULT = {'노말':1,'하드':1.5,'인세인':2,'토먼트':3,'루나틱':3};
 
 const GAMES = [
   { id:'paa',    icon:'🎮', name:'Project-aa',
@@ -440,7 +440,10 @@ function onGameSelChange(){
 }
 function closeAddModal(){
   document.getElementById('addModal').classList.remove('on');
+}
+function cancelAddModal(){
   pendingAdd=null;
+  closeAddModal();
 }
 
 function buildAddFields(g){
